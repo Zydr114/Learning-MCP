@@ -1,0 +1,22 @@
+{
+  "name": "learning-mcp-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @learning-mcp/shared build && pnpm --filter @learning-mcp/web build && pnpm --filter @learning-mcp/server build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @learning-mcp/server test",
+    "dev:server": "pnpm --filter @learning-mcp/server dev",
+    "dev:web": "pnpm --filter @learning-mcp/web dev",
+    "start": "pnpm --filter @learning-mcp/server start",
+    "setup:systemd": "node scripts/install-systemd.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

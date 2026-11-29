@@ -234,6 +234,24 @@ export function DagGraph({
         overflow: "hidden",
         bgcolor: md3.surfaceContainerLow,
         border: `1px solid ${md3.outlineVariant}`,
+        "& .react-flow__controls": {
+          boxShadow: "none",
+          borderRadius: 2.5,
+          overflow: "hidden",
+          border: `1px solid ${md3.outlineVariant}`,
+        },
+        "& .react-flow__controls-button": {
+          backgroundColor: md3.surfaceContainerLowest,
+          color: md3.onSurface,
+          borderBottom: `1px solid ${md3.outlineVariant}`,
+          fill: md3.onSurface,
+          "&:hover": {
+            backgroundColor: md3.surfaceContainerHigh,
+          },
+          "& svg": {
+            fill: md3.onSurface,
+          },
+        },
       }}
     >
       <Box

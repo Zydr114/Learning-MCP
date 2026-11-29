@@ -73,6 +73,7 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthState, setHealthState] = useState<"loading" | "online" | "offline">("loading");
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -82,10 +83,16 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
       api
         .getHealth()
         .then((res) => {
-          if (active) setHealth(res);
+          if (active) {
+            setHealth(res);
+            setHealthState("online");
+          }
         })
         .catch(() => {
-          if (active) setHealth(null);
+          if (active) {
+            setHealth(null);
+            setHealthState("offline");
+          }
         });
     };
     poll();
@@ -151,6 +158,7 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
                 setMobileOpen(false);
               }}
               sx={{
+                flexGrow: 0,
                 borderRadius: 999,
                 px: 2,
                 py: 1.1,
@@ -201,12 +209,28 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
           </Typography>
           <Chip
             size="small"
-            label={health ? "在线" : "离线"}
+            label={
+              healthState === "online"
+                ? "在线"
+                : healthState === "loading"
+                  ? "检测中"
+                  : "离线"
+            }
             sx={{
               height: 20,
               fontSize: "0.7rem",
-              bgcolor: health ? theme.md3.successContainer : theme.md3.errorContainer,
-              color: health ? theme.md3.onSuccessContainer : theme.md3.onErrorContainer,
+              bgcolor:
+                healthState === "online"
+                  ? theme.md3.successContainer
+                  : healthState === "loading"
+                    ? theme.md3.neutralContainer
+                    : theme.md3.errorContainer,
+              color:
+                healthState === "online"
+                  ? theme.md3.onSuccessContainer
+                  : healthState === "loading"
+                    ? theme.md3.onNeutralContainer
+                    : theme.md3.onErrorContainer,
             }}
           />
         </Box>

@@ -203,7 +203,7 @@ export function ImageUploader({
               <Typography
                 variant="caption"
                 noWrap
-                sx={{ display: "block", px: 0.75, py: 0.4, fontSize: "0.7rem" }}
+                sx={{ display: "block", px: 1, py: 0.6, fontSize: "0.72rem" }}
               >
                 {img.original_name}
               </Typography>

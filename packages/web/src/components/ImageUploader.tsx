@@ -17,7 +17,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 import { type ClipboardEvent, type DragEvent, useRef, useState } from "react";
 import { api } from "../api/client";
 
@@ -119,25 +119,27 @@ export function ImageUploader({
           onDragLeave={() => setDragActive(false)}
           onDrop={handleDrop}
           sx={{
-            p: 1.5,
-            borderRadius: 3,
+            px: 2,
+            py: 1.25,
+            borderRadius: md3.shape.medium,
             border: `1.5px dashed ${dragActive ? md3.primary : md3.outlineVariant}`,
-            bgcolor: dragActive ? md3.primaryContainer : md3.surfaceContainerLow,
+            bgcolor: dragActive ? md3.primaryContainer : md3.surfaceContainer,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "wrap",
-            gap: 1,
+            gap: 1.5,
             outline: "none",
+            transition: "background-color 150ms ease, border-color 150ms ease",
             "&:focus": {
               borderColor: md3.primary,
             },
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
             <AddPhotoAlternateOutlinedIcon fontSize="small" color="primary" />
             <Typography variant="caption" color="text.secondary">
-              可附加手写推导/草稿拍照或截图（支持点击选择、拖拽或点此框后 Ctrl+V 粘贴）
+              附加手写草稿或截图（支持选择、拖拽或点此框 Ctrl+V 粘贴）
             </Typography>
           </Box>
 
@@ -157,11 +159,12 @@ export function ImageUploader({
             />
             <Button
               size="small"
-              variant="outlined"
+              variant="contained"
+              color="secondary"
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
             >
-              {uploading ? <CircularProgress size={16} /> : "上传图片"}
+              {uploading ? <CircularProgress size={16} /> : "上传附图"}
             </Button>
           </Box>
         </Box>
@@ -174,17 +177,17 @@ export function ImageUploader({
       )}
 
       {images.length > 0 && (
-        <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap sx={{ mt: 1.25 }}>
+        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mt: 1.5 }}>
           {images.map((img) => (
             <Box
               key={img.id}
               sx={{
                 position: "relative",
-                width: 120,
-                borderRadius: 2.5,
+                width: 136,
+                borderRadius: md3.shape.medium,
                 overflow: "hidden",
-                border: `1px solid ${md3.outlineVariant}`,
                 bgcolor: md3.surfaceContainerLowest,
+                boxShadow: md3.elevation.level1,
               }}
             >
               <Box
@@ -194,16 +197,19 @@ export function ImageUploader({
                 onClick={() => setPreviewUrl(img.url)}
                 sx={{
                   width: "100%",
-                  height: 88,
+                  height: 92,
                   objectFit: "cover",
                   display: "block",
                   cursor: "pointer",
+                  transition: "opacity 150ms ease",
+                  "&:hover": { opacity: 0.9 },
                 }}
               />
               <Typography
                 variant="caption"
                 noWrap
-                sx={{ display: "block", px: 1, py: 0.6, fontSize: "0.72rem" }}
+                color="text.secondary"
+                sx={{ display: "block", px: 1, py: 0.65, fontSize: "0.72rem" }}
               >
                 {img.original_name}
               </Typography>
@@ -214,12 +220,15 @@ export function ImageUploader({
                   onClick={() => void handleRemove(img.id)}
                   sx={{
                     position: "absolute",
-                    top: 4,
-                    right: 4,
-                    bgcolor: md3.surfaceContainerLowest,
-                    border: `1px solid ${md3.outlineVariant}`,
-                    p: 0.35,
-                    "&:hover": { bgcolor: md3.errorContainer },
+                    top: 6,
+                    right: 6,
+                    bgcolor: alpha(md3.surfaceContainerLowest, 0.9),
+                    color: md3.onSurface,
+                    p: 0.4,
+                    "&:hover": {
+                      bgcolor: md3.errorContainer,
+                      color: md3.onErrorContainer,
+                    },
                   }}
                 >
                   <DeleteOutlineIcon sx={{ fontSize: 16 }} />
@@ -231,18 +240,33 @@ export function ImageUploader({
       )}
 
       <Dialog open={Boolean(previewUrl)} onClose={() => setPreviewUrl(null)} maxWidth="md">
-        <Box sx={{ display: "flex", justifyContent: "flex-end", p: 1 }}>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            px: 3,
+            pt: 2,
+            pb: 1,
+          }}
+        >
+          <Typography variant="subtitle1">附图预览</Typography>
           <IconButton onClick={() => setPreviewUrl(null)} aria-label="关闭预览">
             <CloseIcon />
           </IconButton>
         </Box>
-        <DialogContent sx={{ pt: 0 }}>
+        <DialogContent sx={{ pt: 1, pb: 3, px: 3 }}>
           {previewUrl && (
             <Box
               component="img"
               src={previewUrl}
               alt="草稿预览"
-              sx={{ maxWidth: "100%", maxHeight: "75vh", display: "block", borderRadius: 2 }}
+              sx={{
+                maxWidth: "100%",
+                maxHeight: "74vh",
+                display: "block",
+                borderRadius: md3.shape.medium,
+              }}
             />
           )}
         </DialogContent>

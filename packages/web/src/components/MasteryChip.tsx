@@ -7,8 +7,52 @@ import {
   type QuizStatus,
   type SubjectStatus,
 } from "@learning-mcp/shared";
+import CheckIcon from "@mui/icons-material/Check";
 import { Chip } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
+
+export function Md3FilterChip({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  const { md3 } = useTheme();
+  return (
+    <Chip
+      label={label}
+      clickable
+      onClick={onClick}
+      icon={selected ? <CheckIcon sx={{ fontSize: "16px !important" }} /> : undefined}
+      sx={{
+        height: 32,
+        borderRadius: md3.shape.small,
+        px: selected ? 0.5 : 0.75,
+        fontSize: "0.8125rem",
+        fontWeight: selected ? 600 : 500,
+        bgcolor: selected ? md3.secondaryContainer : "transparent",
+        color: selected ? md3.onSecondaryContainer : md3.onSurfaceVariant,
+        border: selected ? "1px solid transparent" : `1px solid ${md3.outline}`,
+        "& .MuiChip-icon": {
+          color: md3.onSecondaryContainer,
+          ml: 0.75,
+          mr: -0.25,
+        },
+        "&:hover": {
+          bgcolor: selected
+            ? md3.secondaryContainer
+            : alpha(md3.onSurface, 0.08),
+          backgroundImage: selected
+            ? `linear-gradient(${alpha(md3.onSecondaryContainer, 0.08)}, ${alpha(md3.onSecondaryContainer, 0.08)})`
+            : "none",
+        },
+      }}
+    />
+  );
+}
 
 export function MasteryChip({
   level,
@@ -33,6 +77,7 @@ export function MasteryChip({
       size={size}
       label={MASTERY_META[level].label}
       sx={{
+        borderRadius: md3.shape.small,
         bgcolor: colors.bg,
         color: colors.fg,
         fontWeight: 600,
@@ -63,6 +108,7 @@ export function ForgettingChip({
       size={size}
       label={FORGETTING_META[status].label}
       sx={{
+        borderRadius: md3.shape.small,
         bgcolor: colors.bg,
         color: colors.fg,
         fontWeight: 600,
@@ -84,7 +130,12 @@ export function NodeStatusChip({ status }: { status: NodeStatus }) {
     <Chip
       size="small"
       label={item.label}
-      sx={{ bgcolor: item.bg, color: item.fg, fontWeight: 600 }}
+      sx={{
+        borderRadius: md3.shape.small,
+        bgcolor: item.bg,
+        color: item.fg,
+        fontWeight: 600,
+      }}
     />
   );
 }
@@ -101,7 +152,12 @@ export function SubjectStatusChip({ status }: { status: SubjectStatus }) {
     <Chip
       size="small"
       label={item.label}
-      sx={{ bgcolor: item.bg, color: item.fg, fontWeight: 600 }}
+      sx={{
+        borderRadius: md3.shape.small,
+        bgcolor: item.bg,
+        color: item.fg,
+        fontWeight: 600,
+      }}
     />
   );
 }
@@ -118,7 +174,12 @@ export function QuizStatusChip({ status }: { status: QuizStatus }) {
     <Chip
       size="small"
       label={item.label}
-      sx={{ bgcolor: item.bg, color: item.fg, fontWeight: 600 }}
+      sx={{
+        borderRadius: md3.shape.small,
+        bgcolor: item.bg,
+        color: item.fg,
+        fontWeight: 600,
+      }}
     />
   );
 }

@@ -11,14 +11,13 @@ import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
 import RadioButtonUncheckedIcon from "@mui/icons-material/RadioButtonUnchecked";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
-import { Box, Chip, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { Box, LinearProgress, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { alpha, useTheme } from "@mui/material/styles";
 import {
   Background,
   Controls,
   Handle,
   MarkerType,
-  MiniMap,
   type Node,
   type NodeProps,
   Position,
@@ -35,8 +34,8 @@ interface DagCardData extends Record<string, unknown> {
   direction: "TB" | "LR";
 }
 
-const NODE_WIDTH = 244;
-const NODE_HEIGHT = 104;
+const NODE_WIDTH = 256;
+const NODE_HEIGHT = 112;
 
 function DagNodeCard({ data }: NodeProps<Node<DagCardData>>) {
   const { md3 } = useTheme();
@@ -46,30 +45,35 @@ function DagNodeCard({ data }: NodeProps<Node<DagCardData>>) {
     meetsMasteryThreshold(kp.mastery_level, threshold),
   ).length;
   const totalKps = node.knowledge_points.length;
+  const kpPct = totalKps > 0 ? Math.round((passedKps / totalKps) * 100) : 0;
 
   const statusStyles = {
     locked: {
       bg: md3.surfaceContainer,
       border: md3.outlineVariant,
       fg: md3.onSurfaceVariant,
+      accent: md3.outline,
       icon: <LockOutlinedIcon sx={{ fontSize: 18, color: md3.outline }} />,
     },
     available: {
       bg: md3.surfaceContainerLowest,
-      border: md3.primary,
+      border: md3.outlineVariant,
       fg: md3.onSurface,
+      accent: md3.primary,
       icon: <RadioButtonUncheckedIcon sx={{ fontSize: 18, color: md3.primary }} />,
     },
     in_progress: {
       bg: md3.primaryContainer,
-      border: md3.primary,
+      border: alpha(md3.primary, 0.55),
       fg: md3.onPrimaryContainer,
+      accent: md3.primary,
       icon: <PlayCircleOutlineIcon sx={{ fontSize: 18, color: md3.onPrimaryContainer }} />,
     },
     completed: {
       bg: md3.successContainer,
-      border: md3.success,
+      border: alpha(md3.success, 0.55),
       fg: md3.onSuccessContainer,
+      accent: md3.success,
       icon: <CheckCircleOutlineIcon sx={{ fontSize: 18, color: md3.onSuccessContainer }} />,
     },
   }[node.status];
@@ -81,15 +85,25 @@ function DagNodeCard({ data }: NodeProps<Node<DagCardData>>) {
       sx={{
         width: NODE_WIDTH,
         minHeight: NODE_HEIGHT,
-        p: 1.5,
-        borderRadius: 3,
+        p: 1.75,
+        borderRadius: md3.shape.medium,
         bgcolor: statusStyles.bg,
         color: statusStyles.fg,
-        border: `${selected ? 2.5 : 1.5}px solid ${selected ? md3.primary : statusStyles.border}`,
+        border: `1.5px solid ${selected ? md3.primary : statusStyles.border}`,
+        boxShadow: selected
+          ? `0 0 0 2.5px ${alpha(md3.primary, 0.28)}, ${md3.elevation.level2}`
+          : md3.elevation.level1,
         cursor: "pointer",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
+        gap: 1.25,
+        transition: "box-shadow 150ms ease, border-color 150ms ease",
+        "&:hover": {
+          boxShadow: selected
+            ? `0 0 0 2.5px ${alpha(md3.primary, 0.34)}, ${md3.elevation.level2}`
+            : md3.elevation.level2,
+        },
       }}
     >
       <Handle
@@ -99,12 +113,12 @@ function DagNodeCard({ data }: NodeProps<Node<DagCardData>>) {
       />
 
       <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
-        <Box sx={{ mt: 0.2 }}>{statusStyles.icon}</Box>
+        <Box sx={{ mt: 0.2, flexShrink: 0 }}>{statusStyles.icon}</Box>
         <Typography
           variant="subtitle2"
           sx={{
             fontWeight: 600,
-            lineHeight: 1.3,
+            lineHeight: 1.35,
             display: "-webkit-box",
             WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
@@ -115,21 +129,41 @@ function DagNodeCard({ data }: NodeProps<Node<DagCardData>>) {
         </Typography>
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 1 }}>
-        <Chip
-          size="small"
-          label={`知识点 ${passedKps}/${totalKps}`}
+      <Box>
+        <Box
           sx={{
-            height: 22,
-            fontSize: "0.72rem",
-            bgcolor: md3.surfaceContainerLowest,
-            color: md3.onSurface,
-            border: `1px solid ${md3.outlineVariant}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            mb: 0.6,
+          }}
+        >
+          <Typography
+            variant="caption"
+            sx={{
+              fontWeight: 600,
+              opacity: 0.88,
+              fontFamily: '"JetBrains Mono", monospace',
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            知识点 {passedKps}/{totalKps}
+          </Typography>
+          <Typography variant="caption" sx={{ opacity: 0.78 }}>
+            约 {node.estimated_minutes} min
+          </Typography>
+        </Box>
+        <LinearProgress
+          variant="determinate"
+          value={kpPct}
+          sx={{
+            height: 4,
+            bgcolor: alpha(statusStyles.accent, 0.2),
+            "& .MuiLinearProgress-bar": {
+              bgcolor: statusStyles.accent,
+            },
           }}
         />
-        <Typography variant="caption" sx={{ opacity: 0.85 }}>
-          约 {node.estimated_minutes} min
-        </Typography>
       </Box>
 
       <Handle
@@ -166,10 +200,10 @@ export function DagGraph({
     g.setDefaultEdgeLabel(() => ({}));
     g.setGraph({
       rankdir: direction,
-      nodesep: 42,
-      ranksep: 72,
-      marginx: 24,
-      marginy: 24,
+      nodesep: 44,
+      ranksep: 78,
+      marginx: 28,
+      marginy: 28,
     });
 
     for (const n of nodes) {
@@ -216,8 +250,8 @@ export function DagGraph({
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: strokeColor,
-          width: 16,
-          height: 16,
+          width: 15,
+          height: 15,
         },
       };
     });
@@ -225,18 +259,25 @@ export function DagGraph({
     return { flowNodes: fNodes, flowEdges: fEdges };
   }, [nodes, edges, threshold, selectedNodeId, direction, md3]);
 
+  const legendItems = [
+    { label: "未解锁", color: md3.outline },
+    { label: "可学习", color: md3.secondary },
+    { label: "学习中", color: md3.primary },
+    { label: "已完成", color: md3.success },
+  ];
+
   return (
     <Box
       sx={{
         position: "relative",
-        height: 540,
-        borderRadius: 4,
+        height: "clamp(500px, calc(100vh - 290px), 700px)",
+        borderRadius: md3.shape.large,
         overflow: "hidden",
         bgcolor: md3.surfaceContainerLow,
         border: `1px solid ${md3.outlineVariant}`,
         "& .react-flow__controls": {
-          boxShadow: "none",
-          borderRadius: 2.5,
+          boxShadow: md3.elevation.level1,
+          borderRadius: md3.shape.medium,
           overflow: "hidden",
           border: `1px solid ${md3.outlineVariant}`,
         },
@@ -245,6 +286,8 @@ export function DagGraph({
           color: md3.onSurface,
           borderBottom: `1px solid ${md3.outlineVariant}`,
           fill: md3.onSurface,
+          width: 30,
+          height: 30,
           "&:hover": {
             backgroundColor: md3.surfaceContainerHigh,
           },
@@ -254,16 +297,52 @@ export function DagGraph({
         },
       }}
     >
+      {/* Floating Compact Legend Pill (Top-Left) */}
       <Box
         sx={{
           position: "absolute",
-          top: 12,
-          right: 12,
+          top: 14,
+          left: 14,
           zIndex: 10,
-          bgcolor: md3.surfaceContainerLowest,
-          borderRadius: 999,
-          border: `1px solid ${md3.outlineVariant}`,
-          p: 0.25,
+          display: { xs: "none", sm: "flex" },
+          alignItems: "center",
+          gap: 1.75,
+          px: 2,
+          py: 0.85,
+          borderRadius: md3.shape.full,
+          bgcolor: alpha(md3.surfaceContainerLowest, 0.92),
+          backdropFilter: "blur(8px)",
+          boxShadow: md3.elevation.level1,
+        }}
+      >
+        {legendItems.map((item) => (
+          <Box key={item.label} sx={{ display: "flex", alignItems: "center", gap: 0.65 }}>
+            <Box
+              sx={{
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                bgcolor: item.color,
+              }}
+            />
+            <Typography variant="caption" color="text.secondary" fontWeight={500}>
+              {item.label}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+
+      {/* Floating MD3 Segmented Layout Toggle (Top-Right) */}
+      <Box
+        sx={{
+          position: "absolute",
+          top: 14,
+          right: 14,
+          zIndex: 10,
+          bgcolor: alpha(md3.surfaceContainerLowest, 0.94),
+          backdropFilter: "blur(8px)",
+          borderRadius: md3.shape.full,
+          boxShadow: md3.elevation.level1,
         }}
       >
         <ToggleButtonGroup
@@ -274,13 +353,17 @@ export function DagGraph({
             if (val) setDirection(val);
           }}
         >
-          <ToggleButton value="LR" sx={{ border: "none", borderRadius: 999, px: 1.5 }}>
-            <SwapHorizIcon fontSize="small" sx={{ mr: 0.5 }} />
-            <Typography variant="caption">横向</Typography>
+          <ToggleButton value="LR" sx={{ px: 1.5, py: 0.5, gap: 0.5 }}>
+            <SwapHorizIcon sx={{ fontSize: 16 }} />
+            <Typography variant="caption" fontWeight={600}>
+              横向
+            </Typography>
           </ToggleButton>
-          <ToggleButton value="TB" sx={{ border: "none", borderRadius: 999, px: 1.5 }}>
-            <SwapVertIcon fontSize="small" sx={{ mr: 0.5 }} />
-            <Typography variant="caption">纵向</Typography>
+          <ToggleButton value="TB" sx={{ px: 1.5, py: 0.5, gap: 0.5 }}>
+            <SwapVertIcon sx={{ fontSize: 16 }} />
+            <Typography variant="caption" fontWeight={600}>
+              纵向
+            </Typography>
           </ToggleButton>
         </ToggleButtonGroup>
       </Box>
@@ -292,29 +375,13 @@ export function DagGraph({
         nodeTypes={nodeTypes}
         onNodeClick={(_e, node) => onSelectNode(node.id)}
         fitView
-        fitViewOptions={{ padding: 0.18 }}
+        fitViewOptions={{ padding: 0.2 }}
         proOptions={{ hideAttribution: true }}
         nodesConnectable={false}
         elementsSelectable
       >
-        <Background color={md3.outlineVariant} gap={20} size={1} />
+        <Background color={md3.outlineVariant} gap={22} size={1} />
         <Controls showInteractive={false} />
-        <MiniMap
-          pannable
-          zoomable
-          nodeColor={(n) => {
-            const d = n.data as DagCardData;
-            if (d?.node?.status === "completed") return md3.success;
-            if (d?.node?.status === "in_progress") return md3.primary;
-            if (d?.node?.status === "available") return md3.secondary;
-            return md3.outlineVariant;
-          }}
-          style={{
-            backgroundColor: md3.surfaceContainerLowest,
-            border: `1px solid ${md3.outlineVariant}`,
-            borderRadius: 10,
-          }}
-        />
       </ReactFlow>
     </Box>
   );

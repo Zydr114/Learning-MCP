@@ -1,16 +1,20 @@
+import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
+import AssignmentIcon from "@mui/icons-material/Assignment";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import DarkModeOutlinedIcon from "@mui/icons-material/DarkModeOutlined";
+import DashboardIcon from "@mui/icons-material/Dashboard";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
+import HistoryEduIcon from "@mui/icons-material/HistoryEdu";
 import HistoryEduOutlinedIcon from "@mui/icons-material/HistoryEduOutlined";
 import LightModeOutlinedIcon from "@mui/icons-material/LightModeOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
+import PersonIcon from "@mui/icons-material/Person";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
-import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
+import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import {
   AppBar,
   Box,
-  Chip,
   Drawer,
   IconButton,
   List,
@@ -21,44 +25,55 @@ import {
   Tooltip,
   Typography,
   useMediaQuery,
+  useScrollTrigger,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 import { type ReactNode, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api, type HealthResponse } from "../api/client";
 
-const DRAWER_WIDTH = 248;
+const DRAWER_WIDTH = 256;
 
 interface NavItem {
   label: string;
   path: string;
   icon: ReactNode;
+  activeIcon: ReactNode;
   matchPrefix?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "学习总览", path: "/", icon: <DashboardOutlinedIcon /> },
+  {
+    label: "学习总览",
+    path: "/",
+    icon: <DashboardOutlinedIcon fontSize="small" />,
+    activeIcon: <DashboardIcon fontSize="small" />,
+  },
   {
     label: "科目与图谱",
     path: "/subjects",
-    icon: <AccountTreeOutlinedIcon />,
+    icon: <AccountTreeOutlinedIcon fontSize="small" />,
+    activeIcon: <AccountTreeIcon fontSize="small" />,
     matchPrefix: true,
   },
   {
     label: "遗忘与复习",
     path: "/review",
-    icon: <HistoryEduOutlinedIcon />,
+    icon: <HistoryEduOutlinedIcon fontSize="small" />,
+    activeIcon: <HistoryEduIcon fontSize="small" />,
   },
   {
     label: "测验中心",
     path: "/quizzes",
-    icon: <AssignmentOutlinedIcon />,
+    icon: <AssignmentOutlinedIcon fontSize="small" />,
+    activeIcon: <AssignmentIcon fontSize="small" />,
     matchPrefix: true,
   },
   {
     label: "学习者画像",
     path: "/profile",
-    icon: <PersonOutlineIcon />,
+    icon: <PersonOutlineIcon fontSize="small" />,
+    activeIcon: <PersonIcon fontSize="small" />,
   },
 ];
 
@@ -70,7 +85,9 @@ interface LayoutProps {
 
 export function Layout({ mode, onToggleMode, children }: LayoutProps) {
   const theme = useTheme();
+  const { md3 } = theme;
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 12 });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthState, setHealthState] = useState<"loading" | "online" | "offline">("loading");
@@ -110,43 +127,85 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
     return location.pathname === item.path;
   };
 
+  const activeNav = NAV_ITEMS.find((i) => isSelected(i));
+
+  const statusDotColor =
+    healthState === "online"
+      ? md3.success
+      : healthState === "loading"
+        ? md3.outline
+        : md3.error;
+
+  const statusLabel =
+    healthState === "online"
+      ? "MCP 在线"
+      : healthState === "loading"
+        ? "连接检测中"
+        : "MCP 离线";
+
   const drawerContent = (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", p: 1.5 }}>
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        height: "100%",
+        px: 1.5,
+        py: 2,
+      }}
+    >
+      {/* Brand Lockup */}
       <Box
+        onClick={() => {
+          navigate("/");
+          setMobileOpen(false);
+        }}
         sx={{
           display: "flex",
           alignItems: "center",
-          gap: 1.25,
+          gap: 1.5,
           px: 1.5,
-          py: 1.5,
-          mb: 1,
+          py: 1,
+          mb: 2,
+          borderRadius: md3.shape.medium,
+          cursor: "pointer",
+          "&:hover": {
+            bgcolor: alpha(md3.onSurface, 0.04),
+          },
         }}
       >
         <Box
           sx={{
-            width: 36,
-            height: 36,
-            borderRadius: 2.5,
+            width: 38,
+            height: 38,
+            borderRadius: md3.shape.medium,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            bgcolor: theme.md3.primaryContainer,
-            color: theme.md3.onPrimaryContainer,
+            bgcolor: md3.primaryContainer,
+            color: md3.onPrimaryContainer,
+            flexShrink: 0,
           }}
         >
-          <SchoolOutlinedIcon fontSize="small" />
+          <SchoolRoundedIcon fontSize="small" />
         </Box>
-        <Box>
-          <Typography variant="subtitle1" sx={{ lineHeight: 1.2, fontWeight: 600 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="subtitle1"
+            sx={{ lineHeight: 1.2, fontWeight: 700, letterSpacing: "-0.01em" }}
+          >
             Learning-MCP
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            知识图谱与 FSRS 看板
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
+            知识图谱与 FSRS
           </Typography>
         </Box>
       </Box>
 
-      <List sx={{ flex: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>
+      {/* MD3 Navigation Drawer Destinations */}
+      <List
+        disablePadding
+        sx={{ flex: 1, display: "flex", flexDirection: "column", gap: 0.5 }}
+      >
         {NAV_ITEMS.map((item) => {
           const selected = isSelected(item);
           return (
@@ -159,35 +218,42 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
               }}
               sx={{
                 flexGrow: 0,
-                borderRadius: 999,
+                minHeight: 48,
+                borderRadius: md3.shape.full,
                 px: 2,
-                py: 1.1,
-                color: selected
-                  ? theme.md3.onSecondaryContainer
-                  : theme.md3.onSurfaceVariant,
-                bgcolor: selected ? theme.md3.secondaryContainer : "transparent",
+                py: 1,
+                color: selected ? md3.onSecondaryContainer : md3.onSurfaceVariant,
+                bgcolor: selected ? md3.secondaryContainer : "transparent",
+                transition: "background-color 160ms cubic-bezier(0.2, 0, 0, 1)",
+                "&:hover": {
+                  bgcolor: selected
+                    ? md3.secondaryContainer
+                    : alpha(md3.onSurface, 0.06),
+                },
                 "&.Mui-selected": {
-                  bgcolor: theme.md3.secondaryContainer,
-                  color: theme.md3.onSecondaryContainer,
+                  bgcolor: md3.secondaryContainer,
+                  color: md3.onSecondaryContainer,
                   "&:hover": {
-                    bgcolor: theme.md3.secondaryContainer,
+                    bgcolor: md3.secondaryContainer,
+                    backgroundImage: `linear-gradient(${alpha(md3.onSecondaryContainer, 0.06)}, ${alpha(md3.onSecondaryContainer, 0.06)})`,
                   },
                 },
               }}
             >
               <ListItemIcon
                 sx={{
-                  minWidth: 36,
+                  minWidth: 34,
                   color: "inherit",
                 }}
               >
-                {item.icon}
+                {selected ? item.activeIcon : item.icon}
               </ListItemIcon>
               <ListItemText
                 primary={item.label}
                 primaryTypographyProps={{
-                  fontSize: "0.92rem",
+                  fontSize: "0.875rem",
                   fontWeight: selected ? 600 : 500,
+                  letterSpacing: "0.007em",
                 }}
               />
             </ListItemButton>
@@ -195,58 +261,57 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
         })}
       </List>
 
+      {/* Compact Service Status Pill */}
       <Box
         sx={{
-          p: 1.5,
-          borderRadius: 3,
-          bgcolor: theme.md3.surfaceContainer,
-          border: `1px solid ${theme.md3.outlineVariant}`,
+          mt: 2,
+          px: 1.75,
+          py: 1.25,
+          borderRadius: md3.shape.medium,
+          bgcolor: md3.surfaceContainer,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1,
         }}
       >
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0.75 }}>
-          <Typography variant="caption" color="text.secondary" fontWeight={600}>
-            MCP 服务状态
-          </Typography>
-          <Chip
-            size="small"
-            label={
-              healthState === "online"
-                ? "在线"
-                : healthState === "loading"
-                  ? "检测中"
-                  : "离线"
-            }
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
+          <Box
             sx={{
-              height: 20,
-              fontSize: "0.7rem",
-              bgcolor:
-                healthState === "online"
-                  ? theme.md3.successContainer
-                  : healthState === "loading"
-                    ? theme.md3.neutralContainer
-                    : theme.md3.errorContainer,
-              color:
-                healthState === "online"
-                  ? theme.md3.onSuccessContainer
-                  : healthState === "loading"
-                    ? theme.md3.onNeutralContainer
-                    : theme.md3.onErrorContainer,
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              bgcolor: statusDotColor,
+              flexShrink: 0,
             }}
           />
+          <Typography variant="caption" fontWeight={600} color="text.primary" noWrap>
+            {statusLabel}
+          </Typography>
         </Box>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: "block", fontFamily: '"JetBrains Mono", monospace', fontSize: "0.72rem" }}
-        >
-          活跃会话: {health ? health.active_mcp_sessions : "-"}
-        </Typography>
+        <Tooltip title="当前活跃 MCP 会话数">
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              fontFamily: '"JetBrains Mono", monospace',
+              fontVariantNumeric: "tabular-nums",
+              fontSize: "0.72rem",
+              px: 0.75,
+              py: 0.2,
+              borderRadius: md3.shape.extraSmall,
+              bgcolor: md3.surfaceContainerHigh,
+            }}
+          >
+            {health ? `${health.active_mcp_sessions} 会话` : "—"}
+          </Typography>
+        </Tooltip>
       </Box>
     </Box>
   );
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: theme.md3.surface }}>
+    <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: md3.surface }}>
       <Box component="nav" sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
         {isMobile ? (
           <Drawer
@@ -254,7 +319,13 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
             open={mobileOpen}
             onClose={() => setMobileOpen(false)}
             ModalProps={{ keepMounted: true }}
-            sx={{ "& .MuiDrawer-paper": { width: DRAWER_WIDTH } }}
+            sx={{
+              "& .MuiDrawer-paper": {
+                width: DRAWER_WIDTH,
+                borderRadius: `0 ${md3.shape.extraLarge} ${md3.shape.extraLarge} 0`,
+                boxShadow: md3.elevation.level3,
+              },
+            }}
           >
             {drawerContent}
           </Drawer>
@@ -266,7 +337,7 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
               "& .MuiDrawer-paper": {
                 width: DRAWER_WIDTH,
                 boxSizing: "border-box",
-                borderRight: `1px solid ${theme.md3.outlineVariant}`,
+                borderRight: "none",
               },
             }}
           >
@@ -276,28 +347,66 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
       </Box>
 
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
-        <AppBar position="sticky">
-          <Toolbar sx={{ justifyContent: "space-between", minHeight: 60 }}>
+        {/* MD3 Top App Bar: flat on top, subtle surfaceContainer tonal transition on scroll */}
+        <AppBar
+          position="sticky"
+          sx={{
+            bgcolor: scrolled ? md3.surfaceContainer : md3.surface,
+            transition: "background-color 200ms cubic-bezier(0.2, 0, 0, 1)",
+          }}
+        >
+          <Toolbar
+            sx={{
+              justifyContent: "space-between",
+              minHeight: { xs: 56, md: 56 },
+              px: { xs: 1.5, sm: 3, md: 4 },
+            }}
+          >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-              {isMobile && (
-                <IconButton
-                  edge="start"
-                  onClick={() => setMobileOpen(true)}
-                  aria-label="打开导航"
+              {isMobile ? (
+                <>
+                  <IconButton
+                    edge="start"
+                    onClick={() => setMobileOpen(true)}
+                    aria-label="打开导航"
+                  >
+                    <MenuIcon />
+                  </IconButton>
+                  <Typography variant="subtitle1" fontWeight={600}>
+                    {activeNav?.label ?? "Learning-MCP"}
+                  </Typography>
+                </>
+              ) : (
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontWeight: 500, letterSpacing: "0.03em" }}
                 >
-                  <MenuIcon />
-                </IconButton>
+                  {activeNav?.label ?? "Learning-MCP"}
+                </Typography>
               )}
-              <Typography variant="subtitle1" fontWeight={600}>
-                {NAV_ITEMS.find((i) => isSelected(i))?.label ?? "Learning-MCP"}
-              </Typography>
             </Box>
 
-            <Tooltip title={mode === "light" ? "切换到深色主题" : "切换到浅色主题"}>
-              <IconButton onClick={onToggleMode} aria-label="切换主题">
-                {mode === "light" ? <DarkModeOutlinedIcon /> : <LightModeOutlinedIcon />}
-              </IconButton>
-            </Tooltip>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+              <Tooltip title={mode === "light" ? "切换到深色主题" : "切换到浅色主题"}>
+                <IconButton
+                  onClick={onToggleMode}
+                  aria-label="切换主题"
+                  sx={{
+                    bgcolor: md3.surfaceContainerLow,
+                    "&:hover": {
+                      bgcolor: md3.surfaceContainerHigh,
+                    },
+                  }}
+                >
+                  {mode === "light" ? (
+                    <DarkModeOutlinedIcon fontSize="small" />
+                  ) : (
+                    <LightModeOutlinedIcon fontSize="small" />
+                  )}
+                </IconButton>
+              </Tooltip>
+            </Box>
           </Toolbar>
         </AppBar>
 
@@ -305,8 +414,10 @@ export function Layout({ mode, onToggleMode, children }: LayoutProps) {
           component="main"
           sx={{
             flex: 1,
-            p: { xs: 2, sm: 3 },
-            maxWidth: 1360,
+            px: { xs: 2, sm: 3, md: 4 },
+            pt: { xs: 1.5, sm: 2 },
+            pb: { xs: 4, sm: 5 },
+            maxWidth: 1240,
             width: "100%",
             mx: "auto",
           }}

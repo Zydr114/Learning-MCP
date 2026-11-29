@@ -7,71 +7,104 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
 export function MarkdownView({ content }: { content: string }) {
-  const { md3 } = useTheme();
+  const theme = useTheme();
+  const { md3 } = theme;
+  const isDark = theme.palette.mode === "dark";
 
   return (
     <Box
       sx={{
-        lineHeight: 1.7,
-        fontSize: "0.95rem",
+        lineHeight: 1.72,
+        fontSize: "0.94rem",
         color: md3.onSurface,
         wordBreak: "break-word",
         "& p": { mt: 0, mb: 1.25 },
         "& p:last-child": { mb: 0 },
-        "& h1, & h2, & h3, & h4": { mt: 1.5, mb: 0.75, fontWeight: 600 },
-        "& ul, & ol": { pl: 3, my: 0.75 },
+        "& h1, & h2, & h3, & h4": {
+          mt: 1.75,
+          mb: 0.75,
+          fontWeight: 600,
+          lineHeight: 1.35,
+        },
+        "& ul, & ol": { pl: 2.75, my: 0.75 },
+        "& li": { mb: 0.35 },
         "& blockquote": {
           m: 0,
           my: 1.25,
           pl: 2,
-          py: 0.5,
+          pr: 1.5,
+          py: 0.75,
           borderLeft: `3px solid ${md3.primary}`,
-          bgcolor: md3.surfaceContainerLow,
+          bgcolor: md3.surfaceContainer,
           color: md3.onSurfaceVariant,
-          borderRadius: "0 8px 8px 0",
+          borderRadius: `0 ${md3.shape.small} ${md3.shape.small} 0`,
         },
         "& code": {
           fontFamily: '"JetBrains Mono", monospace',
-          fontSize: "0.86em",
-          px: 0.6,
+          fontSize: "0.85em",
+          px: 0.65,
           py: 0.15,
-          borderRadius: 1,
+          borderRadius: "6px",
           bgcolor: md3.surfaceContainerHigh,
           color: md3.onSurface,
         },
         "& pre": {
-          p: 1.5,
+          p: 1.75,
           my: 1.25,
-          borderRadius: 2.5,
+          borderRadius: md3.shape.medium,
           overflowX: "auto",
           bgcolor: md3.surfaceContainer,
-          border: `1px solid ${md3.outlineVariant}`,
           "& code": {
             p: 0,
             bgcolor: "transparent",
-            fontSize: "0.85rem",
+            fontSize: "0.84rem",
+            lineHeight: 1.6,
           },
         },
         "& table": {
           borderCollapse: "collapse",
           width: "100%",
           my: 1.25,
-          fontSize: "0.88rem",
+          fontSize: "0.875rem",
+          borderRadius: md3.shape.small,
+          overflow: "hidden",
         },
         "& th, & td": {
           border: `1px solid ${md3.outlineVariant}`,
-          px: 1.25,
-          py: 0.75,
+          px: 1.5,
+          py: 0.85,
           textAlign: "left",
         },
         "& th": {
-          bgcolor: md3.surfaceContainerLow,
+          bgcolor: md3.surfaceContainer,
           fontWeight: 600,
         },
         "& .katex-display": {
           overflowX: "auto",
           overflowY: "hidden",
           py: 0.5,
+        },
+        // MD3-harmonized syntax highlighting tokens for rehype-highlight
+        "& .hljs-comment, & .hljs-quote": {
+          color: md3.outline,
+          fontStyle: "italic",
+        },
+        "& .hljs-keyword, & .hljs-selector-tag, & .hljs-built_in": {
+          color: isDark ? "#D7BDE4" : "#6B5677",
+          fontWeight: 500,
+        },
+        "& .hljs-string, & .hljs-attr, & .hljs-template-tag": {
+          color: isDark ? "#92D5AB" : "#2B6A46",
+        },
+        "& .hljs-number, & .hljs-literal, & .hljs-symbol": {
+          color: isDark ? "#F0BE78" : "#855712",
+        },
+        "& .hljs-title, & .hljs-section, & .hljs-function": {
+          color: md3.primary,
+          fontWeight: 500,
+        },
+        "& .hljs-type, & .hljs-class": {
+          color: isDark ? "#F2B8B5" : "#9E3A33",
         },
       }}
     >

@@ -1,6 +1,6 @@
 import type { FsrsSnapshot } from "@learning-mcp/shared";
 import { Box, LinearProgress, Typography } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
+import { alpha, useTheme } from "@mui/material/styles";
 
 export function RetentionBar({
   fsrs,
@@ -29,16 +29,22 @@ export function RetentionBar({
           ? md3.primary
           : md3.success;
 
+  const trackColor = alpha(barColor, 0.16);
+
   return (
     <Box sx={{ width: "100%" }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 0.5 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", mb: 0.5 }}>
         <Typography variant="caption" color="text.secondary">
           记忆留存率
         </Typography>
         <Typography
           variant="caption"
-          fontWeight={600}
-          sx={{ fontFamily: '"JetBrains Mono", monospace', color: barColor }}
+          fontWeight={700}
+          sx={{
+            fontFamily: '"JetBrains Mono", monospace',
+            fontVariantNumeric: "tabular-nums",
+            color: barColor,
+          }}
         >
           {pct}%
         </Typography>
@@ -47,20 +53,33 @@ export function RetentionBar({
         variant="determinate"
         value={pct}
         sx={{
-          height: compact ? 6 : 8,
+          height: compact ? 5 : 7,
+          bgcolor: trackColor,
           "& .MuiLinearProgress-bar": {
             bgcolor: barColor,
           },
         }}
       />
       {!compact && (
-        <Box sx={{ display: "flex", justifyContent: "space-between", mt: 0.5 }}>
-          <Typography variant="caption" color="text.secondary">
-            稳定性 S = {fsrs.stability.toFixed(1)} 天 · 难度 D = {fsrs.difficulty.toFixed(1)}
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 1,
+            mt: 0.75,
+          }}
+        >
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontVariantNumeric: "tabular-nums" }}
+          >
+            稳定性 S = {fsrs.stability.toFixed(1)}d · 难度 D = {fsrs.difficulty.toFixed(1)}
           </Typography>
           {fsrs.due && (
             <Typography variant="caption" color="text.secondary">
-              下次复习: {new Date(fsrs.due).toLocaleDateString("zh-CN")}
+              下次复习 {new Date(fsrs.due).toLocaleDateString("zh-CN")}
             </Typography>
           )}
         </Box>
@@ -71,13 +90,13 @@ export function RetentionBar({
 
 /**
  * Clean flat SVG FSRS forgetting curve: R(t) = (1 + t / (9 * S))^-1
- * Strictly MD3 flat vector styling with zero gradients.
+ * Strictly MD3 flat tonal styling with zero gradients.
  */
 export function DecayCurveSvg({
   stability,
   elapsedDays,
   width = 280,
-  height = 96,
+  height = 92,
 }: {
   stability: number;
   elapsedDays: number;
@@ -88,12 +107,13 @@ export function DecayCurveSvg({
   const s = Math.max(0.5, stability);
   const horizon = Math.max(7, Math.ceil(s * 2.5), Math.ceil(elapsedDays + 2));
 
-  const padL = 28;
+  const padL = 30;
   const padR = 10;
   const padT = 10;
   const padB = 20;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
+  const baseY = height - padB;
 
   const toX = (day: number) => padL + (Math.min(day, horizon) / horizon) * plotW;
   const toY = (r: number) => padT + (1 - Math.max(0, Math.min(1, r))) * plotH;
@@ -106,8 +126,14 @@ export function DecayCurveSvg({
     points.push(`${toX(day).toFixed(1)},${toY(r).toFixed(1)}`);
   }
 
+  const areaPoints = `${padL},${baseY} ${points.join(" ")} ${toX(horizon).toFixed(1)},${baseY}`;
+
   const curDay = Math.max(0, elapsedDays);
   const curR = Math.pow(1 + curDay / (9 * s), -1);
+  const curX = toX(curDay);
+  const curY = toY(curR);
+  const dotColor = curR < 0.7 ? md3.error : curR < 0.9 ? md3.warning : md3.success;
+
   const y90 = toY(0.9);
   const y70 = toY(0.7);
 
@@ -120,7 +146,10 @@ export function DecayCurveSvg({
       aria-label="FSRS 遗忘衰减曲线"
       style={{ display: "block", maxWidth: "100%" }}
     >
-      {/* 90% due threshold line */}
+      {/* Flat tonal area under curve */}
+      <polygon points={areaPoints} fill={md3.primary} fillOpacity="0.08" />
+
+      {/* 90% due threshold */}
       <line
         x1={padL}
         y1={y90}
@@ -130,43 +159,55 @@ export function DecayCurveSvg({
         strokeDasharray="3 3"
         strokeWidth="1"
       />
-      {/* 70% critical threshold line */}
+      {/* 70% critical threshold */}
       <line
         x1={padL}
         y1={y70}
         x2={width - padR}
         y2={y70}
         stroke={md3.error}
-        strokeOpacity="0.45"
+        strokeOpacity="0.4"
         strokeDasharray="3 3"
         strokeWidth="1"
       />
-      {/* Axes */}
+      {/* Baseline */}
       <line
         x1={padL}
-        y1={padT}
-        x2={padL}
-        y2={height - padB}
-        stroke={md3.outlineVariant}
-        strokeWidth="1"
-      />
-      <line
-        x1={padL}
-        y1={height - padB}
+        y1={baseY}
         x2={width - padR}
-        y2={height - padB}
+        y2={baseY}
         stroke={md3.outlineVariant}
         strokeWidth="1"
       />
       {/* Y labels */}
-      <text x={4} y={y90 + 3} fontSize="9" fill={md3.onSurfaceVariant}>
+      <text
+        x={padL - 5}
+        y={y90 + 3}
+        fontSize="9"
+        textAnchor="end"
+        fontFamily="JetBrains Mono, monospace"
+        fill={md3.onSurfaceVariant}
+      >
         90%
       </text>
-      <text x={4} y={y70 + 3} fontSize="9" fill={md3.onSurfaceVariant}>
+      <text
+        x={padL - 5}
+        y={y70 + 3}
+        fontSize="9"
+        textAnchor="end"
+        fontFamily="JetBrains Mono, monospace"
+        fill={md3.error}
+      >
         70%
       </text>
       {/* X labels */}
-      <text x={padL} y={height - 5} fontSize="9" fill={md3.onSurfaceVariant}>
+      <text
+        x={padL}
+        y={height - 5}
+        fontSize="9"
+        fontFamily="JetBrains Mono, monospace"
+        fill={md3.onSurfaceVariant}
+      >
         0d
       </text>
       <text
@@ -174,6 +215,7 @@ export function DecayCurveSvg({
         y={height - 5}
         fontSize="9"
         textAnchor="end"
+        fontFamily="JetBrains Mono, monospace"
         fill={md3.onSurfaceVariant}
       >
         {horizon}d
@@ -183,14 +225,17 @@ export function DecayCurveSvg({
         fill="none"
         stroke={md3.primary}
         strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         points={points.join(" ")}
       />
-      {/* Current point */}
+      {/* Current point halo + dot */}
+      <circle cx={curX} cy={curY} r="7" fill={dotColor} fillOpacity="0.2" />
       <circle
-        cx={toX(curDay)}
-        cy={toY(curR)}
-        r="4"
-        fill={curR < 0.7 ? md3.error : curR < 0.9 ? md3.warning : md3.success}
+        cx={curX}
+        cy={curY}
+        r="3.8"
+        fill={dotColor}
         stroke={md3.surfaceContainerLowest}
         strokeWidth="1.5"
       />

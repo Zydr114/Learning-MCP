@@ -7,7 +7,6 @@ import {
   Button,
   Card,
   CardContent,
-  Chip,
   CircularProgress,
   Stack,
   Tab,
@@ -54,9 +53,11 @@ export function QuizzesPage() {
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5">测验中心</Typography>
+        <Typography variant="h4" sx={{ mb: 0.5 }}>
+          测验中心
+        </Typography>
         <Typography variant="body2" color="text.secondary">
-          由 Agent 出的随堂测验与复习试卷均会持久化在这里，提交后自动回传 Agent 批改
+          Agent 创建的随堂测验与复习试卷均会保存在此，提交后可一键通知 Agent 批改
         </Typography>
       </Box>
 
@@ -73,22 +74,30 @@ export function QuizzesPage() {
       {error && <Alert severity="error">{error}</Alert>}
 
       {loading ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
+        <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
           <CircularProgress />
         </Box>
       ) : quizzes.length === 0 ? (
         <Card>
-          <CardContent sx={{ py: 6, textAlign: "center" }}>
-            <AssignmentOutlinedIcon sx={{ fontSize: 40, color: md3.outline, mb: 1 }} />
+          <CardContent sx={{ py: 7, textAlign: "center" }}>
+            <AssignmentOutlinedIcon sx={{ fontSize: 38, color: md3.outline, mb: 1 }} />
             <Typography variant="body1" color="text.secondary">
               当前分类下暂无测验记录。
             </Typography>
           </CardContent>
         </Card>
       ) : (
-        <Stack spacing={1.5}>
+        <Stack spacing={1.75}>
           {quizzes.map((quiz) => (
-            <Card key={quiz.id}>
+            <Card
+              key={quiz.id}
+              sx={{
+                "&:hover": {
+                  bgcolor: md3.surfaceContainer,
+                  boxShadow: md3.elevation.level1,
+                },
+              }}
+            >
               <CardContent
                 sx={{
                   display: "flex",
@@ -99,24 +108,29 @@ export function QuizzesPage() {
                 }}
               >
                 <Box sx={{ minWidth: 0 }}>
-                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" mb={0.5}>
-                    <Typography variant="subtitle1" fontWeight={600}>
-                      {quiz.title}
-                    </Typography>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    alignItems="center"
+                    flexWrap="wrap"
+                    useFlexGap
+                    mb={0.75}
+                  >
+                    <Typography variant="subtitle1">{quiz.title}</Typography>
                     <QuizStatusChip status={quiz.status} />
-                    <Chip
-                      size="small"
-                      variant="outlined"
-                      label={QUIZ_TYPE_LABELS[quiz.quiz_type]}
-                    />
                   </Stack>
 
                   <Typography variant="body2" color="text.secondary">
                     {quiz.subject_title}
-                    {quiz.node_title ? ` · ${quiz.node_title}` : ""} · 共 {quiz.question_count} 题
+                    {quiz.node_title ? ` · ${quiz.node_title}` : ""} ·{" "}
+                    {QUIZ_TYPE_LABELS[quiz.quiz_type]} · 共 {quiz.question_count} 题
                   </Typography>
 
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block", mt: 0.5 }}
+                  >
                     创建于 {new Date(quiz.created_at).toLocaleString("zh-CN")}
                     {quiz.submitted_at
                       ? ` · 提交于 ${new Date(quiz.submitted_at).toLocaleString("zh-CN")}`
@@ -128,16 +142,17 @@ export function QuizzesPage() {
                 </Box>
 
                 <Button
-                  variant={quiz.status === "pending" ? "contained" : "outlined"}
-                  endIcon={<ArrowForwardIcon />}
+                  variant="contained"
+                  color={quiz.status === "pending" ? "primary" : "secondary"}
+                  endIcon={<ArrowForwardIcon fontSize="small" />}
                   onClick={() => navigate(`/quizzes/${quiz.id}`)}
                   sx={{ flexShrink: 0 }}
                 >
                   {quiz.status === "pending"
                     ? "开始作答"
                     : quiz.status === "submitted"
-                      ? "查看已交答卷"
-                      : "查看批改详情"}
+                      ? "查看答卷"
+                      : "查看批改"}
                 </Button>
               </CardContent>
             </Card>

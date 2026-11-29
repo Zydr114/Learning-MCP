@@ -3,6 +3,7 @@ import type {
   ReviewQueueItem,
   SubjectSummary,
 } from "@learning-mcp/shared";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import SearchIcon from "@mui/icons-material/Search";
 import {
@@ -11,7 +12,6 @@ import {
   Button,
   Card,
   CardContent,
-  Chip,
   CircularProgress,
   FormControl,
   FormControlLabel,
@@ -29,7 +29,7 @@ import { useTheme } from "@mui/material/styles";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
-import { ForgettingChip, MasteryChip } from "../components/MasteryChip";
+import { ForgettingChip, MasteryChip, Md3FilterChip } from "../components/MasteryChip";
 import { DecayCurveSvg, RetentionBar } from "../components/RetentionBar";
 
 export function ReviewQueuePage() {
@@ -89,136 +89,153 @@ export function ReviewQueuePage() {
     return c;
   }, [items]);
 
+  const statusChips = [
+    { value: "all" as const, label: `全部 (${items.length})` },
+    { value: "critical" as const, label: `遗忘预警 (${counts.critical})` },
+    { value: "due" as const, label: `待复习 (${counts.due})` },
+    { value: "upcoming" as const, label: `近期到期 (${counts.upcoming})` },
+    ...(includeFresh
+      ? [{ value: "fresh" as const, label: `记忆稳固 (${counts.fresh})` }]
+      : []),
+  ];
+
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography variant="h5">遗忘与复习队列（FSRS）</Typography>
+        <Typography variant="h4" sx={{ mb: 0.5 }}>
+          遗忘与复习队列
+        </Typography>
         <Typography variant="body2" color="text.secondary">
-          根据 FSRS 实时记忆留存率自动排序（已完结科目持续追踪，归档科目自动排除）
+          按 FSRS 实时记忆留存率排序（已完结科目持续追踪，归档科目自动排除）
         </Typography>
       </Box>
 
-      {/* Filter Bar */}
-      <Card>
-        <CardContent>
-          <Stack spacing={2}>
-            <Stack
-              direction={{ xs: "column", md: "row" }}
-              spacing={2}
-              alignItems={{ md: "center" }}
+      {/* Streamlined Borderless Filter & Search Controls */}
+      <Stack spacing={1.75}>
+        <Stack
+          direction={{ xs: "column", md: "row" }}
+          spacing={1.5}
+          alignItems={{ md: "center" }}
+        >
+          <FormControl size="small" sx={{ minWidth: 210 }}>
+            <InputLabel>筛选科目</InputLabel>
+            <Select
+              label="筛选科目"
+              value={subjectId}
+              onChange={(e) => setSubjectId(e.target.value)}
             >
-              <FormControl size="small" sx={{ minWidth: 200 }}>
-                <InputLabel>筛选科目</InputLabel>
-                <Select
-                  label="筛选科目"
-                  value={subjectId}
-                  onChange={(e) => setSubjectId(e.target.value)}
-                >
-                  <MenuItem value="all">全部未归档科目</MenuItem>
-                  {subjects
-                    .filter((s) => s.status !== "archived")
-                    .map((s) => (
-                      <MenuItem key={s.id} value={s.id}>
-                        {s.title}
-                      </MenuItem>
-                    ))}
-                </Select>
-              </FormControl>
+              <MenuItem value="all">全部未归档科目</MenuItem>
+              {subjects
+                .filter((s) => s.status !== "archived")
+                .map((s) => (
+                  <MenuItem key={s.id} value={s.id}>
+                    {s.title}
+                  </MenuItem>
+                ))}
+            </Select>
+          </FormControl>
 
-              <TextField
-                size="small"
-                placeholder="搜索知识点、节点或标签..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                sx={{ flex: 1 }}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon fontSize="small" />
-                      </InputAdornment>
-                    ),
-                  },
+          <TextField
+            size="small"
+            placeholder="搜索知识点、节点或标签..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            sx={{
+              flex: 1,
+              "& .MuiOutlinedInput-root": {
+                borderRadius: md3.shape.full,
+                bgcolor: md3.surfaceContainerHigh,
+                "& fieldset": { borderColor: "transparent" },
+                "&:hover fieldset": { borderColor: md3.outlineVariant },
+                "&.Mui-focused fieldset": { borderColor: md3.primary },
+              },
+            }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon fontSize="small" sx={{ color: md3.onSurfaceVariant }} />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+
+          <FormControlLabel
+            sx={{ ml: { md: 0.5 }, flexShrink: 0 }}
+            control={
+              <Switch
+                checked={includeFresh}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIncludeFresh(checked);
+                  if (!checked && statusFilter === "fresh") {
+                    setStatusFilter("all");
+                  }
                 }}
               />
+            }
+            label={
+              <Typography variant="body2" color="text.secondary">
+                含记忆稳固项
+              </Typography>
+            }
+          />
+        </Stack>
 
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={includeFresh}
-                    onChange={(e) => setIncludeFresh(e.target.checked)}
-                  />
-                }
-                label="显示记忆稳固项"
-              />
-            </Stack>
-
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              {(
-                [
-                  { value: "all", label: `全部 (${items.length})` },
-                  { value: "critical", label: `遗忘预警 (${counts.critical})` },
-                  { value: "due", label: `待复习 (${counts.due})` },
-                  { value: "upcoming", label: `近期到期 (${counts.upcoming})` },
-                  ...(includeFresh
-                    ? [{ value: "fresh" as const, label: `记忆稳固 (${counts.fresh})` }]
-                    : []),
-                ] as const
-              ).map((f) => {
-                const active = statusFilter === f.value;
-                return (
-                  <Chip
-                    key={f.value}
-                    label={f.label}
-                    clickable
-                    onClick={() => setStatusFilter(f.value)}
-                    sx={{
-                      bgcolor: active ? md3.secondaryContainer : md3.surfaceContainerLow,
-                      color: active ? md3.onSecondaryContainer : md3.onSurfaceVariant,
-                      border: `1px solid ${active ? md3.primary : md3.outlineVariant}`,
-                    }}
-                  />
-                );
-              })}
-            </Stack>
-          </Stack>
-        </CardContent>
-      </Card>
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          {statusChips.map((f) => (
+            <Md3FilterChip
+              key={f.value}
+              label={f.label}
+              selected={statusFilter === f.value}
+              onClick={() => setStatusFilter(f.value)}
+            />
+          ))}
+        </Stack>
+      </Stack>
 
       {error && <Alert severity="error">{error}</Alert>}
 
       {loading ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
+        <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
           <CircularProgress />
         </Box>
       ) : filtered.length === 0 ? (
         <Card>
-          <CardContent sx={{ py: 6, textAlign: "center" }}>
+          <CardContent sx={{ py: 7, textAlign: "center" }}>
+            <CheckCircleOutlineIcon sx={{ fontSize: 36, color: md3.success, mb: 1 }} />
             <Typography variant="body1" color="text.secondary">
               当前筛选条件下没有待复习知识点。
             </Typography>
           </CardContent>
         </Card>
       ) : (
-        <Grid container spacing={2}>
+        <Grid container spacing={2.25}>
           {filtered.map((item) => (
             <Grid size={{ xs: 12, lg: 6 }} key={item.knowledge_point_id}>
-              <Card sx={{ height: "100%" }}>
-                <CardContent>
+              <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
+                <CardContent
+                  sx={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 1.5,
+                  }}
+                >
                   <Box
                     sx={{
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "flex-start",
-                      gap: 1,
-                      mb: 1,
+                      gap: 1.25,
                     }}
                   >
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="subtitle1" fontWeight={600}>
+                      <Typography variant="subtitle1" sx={{ lineHeight: 1.35 }}>
                         {item.title}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
                         {item.subject_title} · {item.node_title}
                       </Typography>
                     </Box>
@@ -229,7 +246,16 @@ export function ReviewQueuePage() {
                   </Box>
 
                   {item.summary && (
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                      }}
+                    >
                       {item.summary}
                     </Typography>
                   )}
@@ -238,33 +264,48 @@ export function ReviewQueuePage() {
 
                   <Box
                     sx={{
-                      mt: 1.5,
-                      pt: 1.25,
+                      mt: "auto",
+                      pt: 1.5,
                       borderTop: `1px solid ${md3.outlineVariant}`,
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
                       flexWrap: "wrap",
-                      gap: 1,
+                      gap: 1.5,
                     }}
                   >
                     {item.fsrs.stability > 0 ? (
-                      <DecayCurveSvg
-                        stability={item.fsrs.stability}
-                        elapsedDays={item.fsrs.elapsed_days + item.fsrs.overdue_days}
-                        width={220}
-                        height={76}
-                      />
+                      <Box
+                        sx={{
+                          px: 1,
+                          py: 0.5,
+                          borderRadius: md3.shape.small,
+                          bgcolor: md3.surfaceContainerLowest,
+                        }}
+                      >
+                        <DecayCurveSvg
+                          stability={item.fsrs.stability}
+                          elapsedDays={item.fsrs.elapsed_days + item.fsrs.overdue_days}
+                          width={200}
+                          height={68}
+                        />
+                      </Box>
                     ) : (
                       <Box />
                     )}
 
                     <Button
                       size="small"
-                      endIcon={<OpenInNewIcon />}
-                      onClick={() => navigate(`/subjects/${item.subject_id}`)}
+                      variant="contained"
+                      color="secondary"
+                      endIcon={<OpenInNewIcon sx={{ fontSize: "15px !important" }} />}
+                      onClick={() =>
+                        navigate(
+                          `/subjects/${item.subject_id}?node=${encodeURIComponent(item.node_id)}`,
+                        )
+                      }
                     >
-                      查看所属图谱
+                      定位节点
                     </Button>
                   </Box>
                 </CardContent>

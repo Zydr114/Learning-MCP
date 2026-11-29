@@ -9,7 +9,6 @@ import {
   Card,
   CardContent,
   CircularProgress,
-  Divider,
   FormControl,
   Grid,
   IconButton,
@@ -21,10 +20,12 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 
 export function ProfilePage() {
+  const { md3 } = useTheme();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,68 +83,90 @@ export function ProfilePage() {
 
   if (loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+      <Box sx={{ display: "flex", justifyContent: "center", py: 12 }}>
         <CircularProgress />
       </Box>
     );
   }
 
   return (
-    <Stack spacing={3} sx={{ maxWidth: 880 }}>
+    <Stack spacing={3} sx={{ maxWidth: 820, mx: "auto" }}>
       <Box>
-        <Typography variant="h5">学习者画像与偏好</Typography>
+        <Typography variant="h4" sx={{ mb: 0.5 }}>
+          学习者画像与偏好
+        </Typography>
         <Typography variant="body2" color="text.secondary">
-          这里保存的信息会作为所有接入 Agent 的通用个人名片，避免每次换工具都重复介绍自己的背景和习惯
+          跨 Agent 共享的个人学习名片，切换任意工具都无需重复说明你的背景与偏好
         </Typography>
       </Box>
 
       {error && <Alert severity="error">{error}</Alert>}
 
+      {/* Section 1: Basic Settings */}
       <Card>
         <CardContent>
-          <Stack spacing={2.5}>
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  fullWidth
-                  label="称呼 / 昵称"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  fullWidth
-                  label="偏好教学语言"
-                  value={preferredLanguage}
-                  onChange={(e) => setPreferredLanguage(e.target.value)}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  fullWidth
-                  type="number"
-                  label="每日复习队列默认展示上限"
-                  value={dailyReviewLimit}
-                  onChange={(e) => setDailyReviewLimit(Number(e.target.value))}
-                  slotProps={{ htmlInput: { min: 1, max: 500 } }}
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <FormControl fullWidth>
-                  <InputLabel>新建科目默认节点通关门槛</InputLabel>
-                  <Select
-                    label="新建科目默认节点通关门槛"
-                    value={defaultThreshold}
-                    onChange={(e) => setDefaultThreshold(e.target.value as MasteryThreshold)}
-                  >
-                    <MenuItem value="familiar">全部知识点 ≥ 熟悉 (推荐)</MenuItem>
-                    <MenuItem value="mastered">全部知识点 ≥ 掌握 (更严格)</MenuItem>
-                  </Select>
-                </FormControl>
-              </Grid>
-            </Grid>
+          <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
+            基础信息与默认策略
+          </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2.5 }}>
+            影响复习队列默认容量与新建科目的节点通关标准
+          </Typography>
 
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField
+                fullWidth
+                label="称呼 / 昵称"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField
+                fullWidth
+                label="偏好教学语言"
+                value={preferredLanguage}
+                onChange={(e) => setPreferredLanguage(e.target.value)}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField
+                fullWidth
+                type="number"
+                label="每日复习队列展示上限"
+                value={dailyReviewLimit}
+                onChange={(e) => setDailyReviewLimit(Number(e.target.value))}
+                slotProps={{ htmlInput: { min: 1, max: 500 } }}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <FormControl fullWidth>
+                <InputLabel>新建科目默认通关门槛</InputLabel>
+                <Select
+                  label="新建科目默认通关门槛"
+                  value={defaultThreshold}
+                  onChange={(e) => setDefaultThreshold(e.target.value as MasteryThreshold)}
+                >
+                  <MenuItem value="familiar">全部知识点 ≥ 熟悉（推荐）</MenuItem>
+                  <MenuItem value="mastered">全部知识点 ≥ 掌握（严格）</MenuItem>
+                </Select>
+              </FormControl>
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+
+      {/* Section 2: Learning Context */}
+      <Card>
+        <CardContent>
+          <Typography variant="subtitle1" sx={{ mb: 0.5 }}>
+            知识背景与教学风格
+          </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2.5 }}>
+            Agent 在规划知识图谱、讲解概念和出题时会主动参考这里的说明
+          </Typography>
+
+          <Stack spacing={2.25}>
             <TextField
               fullWidth
               multiline
@@ -163,82 +186,129 @@ export function ProfilePage() {
               value={explanationStyle}
               onChange={(e) => setExplanationStyle(e.target.value)}
             />
-
-            <Divider />
-
-            <Box>
-              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
-                <Typography variant="subtitle2">自定义扩展偏好条目</Typography>
-                <Button
-                  size="small"
-                  startIcon={<AddIcon />}
-                  onClick={() => setExtraPrefs((p) => [...p, { key: "", value: "" }])}
-                >
-                  新增条目
-                </Button>
-              </Box>
-
-              {extraPrefs.length === 0 ? (
-                <Typography variant="caption" color="text.secondary">
-                  暂无自定义条目。你可以添加如“每日可用学习时长”“出题偏好”等，Agent 在对话中也能自动帮你补充。
-                </Typography>
-              ) : (
-                <Stack spacing={1.25}>
-                  {extraPrefs.map((pref, idx) => (
-                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} key={idx} alignItems="center">
-                      <TextField
-                        size="small"
-                        label="偏好项"
-                        value={pref.key}
-                        onChange={(e) =>
-                          setExtraPrefs((list) =>
-                            list.map((item, i) =>
-                              i === idx ? { ...item, key: e.target.value } : item,
-                            ),
-                          )
-                        }
-                        sx={{ width: { xs: "100%", sm: 220 } }}
-                      />
-                      <TextField
-                        size="small"
-                        fullWidth
-                        label="内容"
-                        value={pref.value}
-                        onChange={(e) =>
-                          setExtraPrefs((list) =>
-                            list.map((item, i) =>
-                              i === idx ? { ...item, value: e.target.value } : item,
-                            ),
-                          )
-                        }
-                      />
-                      <IconButton
-                        aria-label="删除偏好条目"
-                        onClick={() =>
-                          setExtraPrefs((list) => list.filter((_, i) => i !== idx))
-                        }
-                      >
-                        <DeleteOutlineIcon fontSize="small" />
-                      </IconButton>
-                    </Stack>
-                  ))}
-                </Stack>
-              )}
-            </Box>
-
-            <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-              <Button
-                variant="contained"
-                startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveOutlinedIcon />}
-                disabled={saving}
-                onClick={() => void handleSave()}
-              >
-                保存配置
-              </Button>
-            </Box>
           </Stack>
         </CardContent>
       </Card>
+
+      {/* Section 3: Extra Key-Value Preferences */}
+      <Card>
+        <CardContent>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 1.5,
+              mb: 2,
+            }}
+          >
+            <Box>
+              <Typography variant="subtitle1">自定义扩展偏好</Typography>
+              <Typography variant="caption" color="text.secondary">
+                可补充如“每日学习时长”“出题偏好”等，Agent 在对话中也能自动维护
+              </Typography>
+            </Box>
+            <Button
+              size="small"
+              variant="contained"
+              color="secondary"
+              startIcon={<AddIcon fontSize="small" />}
+              onClick={() => setExtraPrefs((p) => [...p, { key: "", value: "" }])}
+              sx={{ flexShrink: 0 }}
+            >
+              新增条目
+            </Button>
+          </Box>
+
+          {extraPrefs.length === 0 ? (
+            <Box
+              sx={{
+                py: 3,
+                px: 2,
+                textAlign: "center",
+                borderRadius: md3.shape.medium,
+                bgcolor: md3.surfaceContainer,
+              }}
+            >
+              <Typography variant="caption" color="text.secondary">
+                暂无自定义扩展条目，点击右上角“新增条目”添加。
+              </Typography>
+            </Box>
+          ) : (
+            <Stack spacing={1.25}>
+              {extraPrefs.map((pref, idx) => (
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1.25}
+                  key={idx}
+                  alignItems={{ sm: "center" }}
+                >
+                  <TextField
+                    size="small"
+                    label="偏好项"
+                    value={pref.key}
+                    onChange={(e) =>
+                      setExtraPrefs((list) =>
+                        list.map((item, i) =>
+                          i === idx ? { ...item, key: e.target.value } : item,
+                        ),
+                      )
+                    }
+                    sx={{ width: { xs: "100%", sm: 220 } }}
+                  />
+                  <TextField
+                    size="small"
+                    fullWidth
+                    label="内容"
+                    value={pref.value}
+                    onChange={(e) =>
+                      setExtraPrefs((list) =>
+                        list.map((item, i) =>
+                          i === idx ? { ...item, value: e.target.value } : item,
+                        ),
+                      )
+                    }
+                  />
+                  <IconButton
+                    aria-label="删除偏好条目"
+                    onClick={() =>
+                      setExtraPrefs((list) => list.filter((_, i) => i !== idx))
+                    }
+                    sx={{
+                      alignSelf: { xs: "flex-end", sm: "center" },
+                      "&:hover": {
+                        bgcolor: md3.errorContainer,
+                        color: md3.onErrorContainer,
+                      },
+                    }}
+                  >
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
+                </Stack>
+              ))}
+            </Stack>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Bottom Save Action Bar */}
+      <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+        <Button
+          variant="contained"
+          size="large"
+          startIcon={
+            saving ? (
+              <CircularProgress size={16} color="inherit" />
+            ) : (
+              <SaveOutlinedIcon fontSize="small" />
+            )
+          }
+          disabled={saving}
+          onClick={() => void handleSave()}
+        >
+          保存配置
+        </Button>
+      </Box>
 
       <Snackbar
         open={Boolean(toast)}

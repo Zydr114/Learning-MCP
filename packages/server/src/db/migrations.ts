@@ -193,6 +193,13 @@ const MIGRATIONS: Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_review_logs_quiz ON review_logs(quiz_id);
     `,
   },
+  {
+    version: 2,
+    name: "add_fsrs_learning_steps",
+    up: `
+      ALTER TABLE knowledge_points ADD COLUMN fsrs_learning_steps INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];
 
 export function runMigrations(ctx: DatabaseContext): void {

@@ -64,6 +64,17 @@ describe("Streamable HTTP MCP server & concurrent multi-harness integration", ()
         ]),
       );
 
+      // Verify every prompt works cleanly with zero arguments (e.g. IDE slash menu invocation)
+      for (const promptName of [
+        "plan-new-subject",
+        "teach-node",
+        "review-session",
+        "grade-submitted-quiz",
+      ]) {
+        const promptRes = await client1.getPrompt({ name: promptName, arguments: {} });
+        expect(promptRes.messages.length).toBeGreaterThan(0);
+      }
+
       // 2. Client 1 creates a subject and starts node 1
       const createRes = await client1.callTool({
         name: "create_subject",
